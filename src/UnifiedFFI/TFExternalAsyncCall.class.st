@@ -78,11 +78,21 @@ TFExternalAsyncCall >> doExecuteOn: aRunner [
 		is thousands of times faster than just executing the wait.
 		I think is a bug in the VM"
 		self semaphore isSignaled
-			ifFalse: [ self semaphore wait ].
-
-		result := aRunner readReturnValueFromTask: aTaskAddress.
-		"Reading the result frees the task"
-		aTaskAddress := nil.
+			ifTrue: [
+				result := aRunner readReturnValueFromTask: aTaskAddress.
+				"Reading the result frees the task"
+				aTaskAddress := nil ]
+			ifFalse: [
+				"Use #critical: so that if this process is terminated after the worker has already
+				signaled the semaphore (before this process resumes), #critical:'s ensure: restores
+				the signal for #abandonTask:on:. If terminated while still waiting on the semaphore,
+				Semaphore>>#handleProcessTerminationOfWaitingContext: skips that ensure: so
+				#abandonTask:on: waits for the worker's signal."
+				self semaphore critical: [
+					result := aRunner readReturnValueFromTask: aTaskAddress.
+					"Reading the result frees the task"
+					aTaskAddress := nil ] ].
+		self semaphore consumeAllSignals.
 		result ]
 			ifCurtailed: [ aTaskAddress ifNotNil: [ self abandonTask: aTaskAddress on: aRunner ] ]
 ]

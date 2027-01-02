@@ -118,6 +118,37 @@ TFFunctionCallTest >> testCalloutOfATerminatedProcessKeepsWhatItsCallerHolds [
 ]
 
 { #category : 'tests' }
+TFFunctionCallTest >> testCalloutOfATerminatedProcessReleasesAfterSignal [
+	"If the worker already signaled the semaphore before the waiter was terminated
+	(e.g. while a higher-priority process kept the waiter from resuming), the
+	abandoned-task cleanup must still free the task and release the caller's objects."
+
+	| waiter reference done |
+	runner class = TFWorker ifFalse: [ ^ self skip ].
+
+	reference := WeakArray new: 1.
+	waiter := [
+		| buffer |
+		buffer := ByteArray new: 16.
+		reference at: 1 put: buffer.
+		self shortCallout.
+		buffer size ] fork.
+	(Delay forMilliseconds: 10) wait.
+	done := Semaphore new.
+	[
+		| start |
+		start := Time millisecondClockValue.
+		[ Time millisecondClockValue - start > 50 ] whileFalse: [ 100 factorial ].
+		waiter terminate.
+		done signal ] forkAt: Processor activePriority + 1.
+	done wait.
+	(Delay forMilliseconds: 100) wait.
+	Smalltalk garbageCollect.
+
+	self assert: (reference at: 1) isNil
+]
+
+{ #category : 'tests' }
 TFFunctionCallTest >> testCallingFunctionWithW64CallingConvention [
 
 	| fun returnValue |
