@@ -131,20 +131,50 @@ TFFunctionCallTest >> testCalloutOfATerminatedProcessReleasesAfterSignal [
 		| buffer |
 		buffer := ByteArray new: 16.
 		reference at: 1 put: buffer.
-		self shortCallout.
+		self longCallout: 1.
 		buffer size ] fork.
-	(Delay forMilliseconds: 10) wait.
+	(Delay forMilliseconds: 100) wait.
 	done := Semaphore new.
 	[
 		| start |
 		start := Time millisecondClockValue.
-		[ Time millisecondClockValue - start > 50 ] whileFalse: [ 100 factorial ].
+		[ Time millisecondClockValue - start > 1200 ] whileFalse: [ 100 factorial ].
 		waiter terminate.
 		done signal ] forkAt: Processor activePriority + 1.
 	done wait.
 	(Delay forMilliseconds: 100) wait.
 	Smalltalk garbageCollect.
 
+	self assert: (reference at: 1) isNil
+]
+
+{ #category : 'tests' }
+TFFunctionCallTest >> testCalloutOfATimedOutProcessKeepsWhatItsCallerHolds [
+	"A timeout unwinds via an exception rather than process termination. The task must not be freed
+	early while the worker is still running the C function, and must be released once the call ends."
+
+	| reference timedOut |
+	runner class = TFWorker ifFalse: [ ^ self skip ].
+
+	reference := WeakArray new: 1.
+	timedOut := false.
+	[
+		| buffer |
+		buffer := ByteArray new: 16.
+		reference at: 1 put: buffer.
+		self longCallout: 1.
+		buffer size ]
+		valueWithin: 50 milliSeconds
+		onTimeout: [ timedOut := true ].
+
+	self assert: timedOut.
+	(Delay forMilliseconds: 100) wait.
+	Smalltalk garbageCollect.
+	self assert: (reference at: 1) isNotNil.
+
+	self assert: self shortCallout equals: 42.
+	(Delay forMilliseconds: 100) wait.
+	Smalltalk garbageCollect.
 	self assert: (reference at: 1) isNil
 ]
 

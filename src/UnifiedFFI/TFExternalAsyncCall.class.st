@@ -65,7 +65,8 @@ TFExternalAsyncCall >> deregisterSemaphore [
 { #category : 'operations' }
 TFExternalAsyncCall >> doExecuteOn: aRunner [
 
-	| aTaskAddress |
+	| aTaskAddress wasTerminating |
+	wasTerminating := Processor activeProcess isTerminating.
 
 	aTaskAddress := aRunner
 		executeFunction: function
@@ -94,7 +95,11 @@ TFExternalAsyncCall >> doExecuteOn: aRunner [
 					aTaskAddress := nil ] ].
 		self semaphore consumeAllSignals.
 		result ]
-			ifCurtailed: [ aTaskAddress ifNotNil: [ self abandonTask: aTaskAddress on: aRunner ] ]
+			ifCurtailed: [
+				aTaskAddress ifNotNil: [
+					((wasTerminating or: [ Processor activeProcess isTerminating not ])
+						and: [ self semaphore isSignaled ]) ifTrue: [ self semaphore wait ].
+					self abandonTask: aTaskAddress on: aRunner ] ]
 ]
 
 { #category : 'operations' }
