@@ -80,6 +80,34 @@ TFFunctionCallTest >> testCallbackInSingleFunction [
 ]
 
 { #category : 'tests' }
+TFFunctionCallTest >> testCalloutOfASuspendedThenTerminatedProcessKeepsWhatItsCallerHolds [
+	"Suspending a process waiting on a callout before terminating it (as the debugger does)
+	must not free the task early while the worker is still running the C function, and must
+	release the caller's objects once the call ends."
+
+	| waiter reference |
+	runner class = TFWorker ifFalse: [ ^ self skip ].
+
+	reference := WeakArray new: 1.
+	waiter := [
+		| buffer |
+		buffer := ByteArray new: 16.
+		reference at: 1 put: buffer.
+		self longCallout: 1.
+		buffer size ] forkAt: Processor activePriority + 1.
+	waiter suspend.
+	waiter terminate.
+	(Delay forMilliseconds: 100) wait.
+	Smalltalk garbageCollect.
+
+	self assert: (reference at: 1) isNotNil.
+	self assert: self shortCallout equals: 42.
+	(Delay forMilliseconds: 100) wait.
+	Smalltalk garbageCollect.
+	self assert: (reference at: 1) isNil
+]
+
+{ #category : 'tests' }
 TFFunctionCallTest >> testCalloutOfATerminatedProcessDoesNotEndTheNextOne [
 	"A process terminated while it waits for a callout leaves the callout with the worker. The next one
 	must wait for its own end, and not be woken by the end of the one that was left."

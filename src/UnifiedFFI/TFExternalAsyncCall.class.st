@@ -31,7 +31,7 @@ TFExternalAsyncCall class >> forFunction: aTFExternalFunction [
 ]
 
 { #category : 'operations' }
-TFExternalAsyncCall >> abandonTask: aTaskAddress on: aRunner [
+TFExternalAsyncCall >> abandonTask: aTaskAddress on: aRunner endedBy: aSemaphore [
 	"My process is leaving before the result was read. The worker still has the task: it makes the call,
 	signals my semaphore, and only then may the task be freed. So I keep that semaphore, I give whoever
 	cleans up after me a new one, and a process of its own frees the task when the call has ended.
@@ -43,7 +43,7 @@ TFExternalAsyncCall >> abandonTask: aTaskAddress on: aRunner [
 	semaphore := self newSemaphore.
 	held := self heldByTheCallersOf: thisContext.
 	[
-		signaledByTheWorker wait.
+		aSemaphore wait.
 		aRunner readReturnValueFromTask: aTaskAddress.
 		Smalltalk unregisterExternalObject: signaledByTheWorker.
 		held := nil.
@@ -65,9 +65,7 @@ TFExternalAsyncCall >> deregisterSemaphore [
 { #category : 'operations' }
 TFExternalAsyncCall >> doExecuteOn: aRunner [
 
-	| aTaskAddress wasTerminating |
-	wasTerminating := Processor activeProcess isTerminating.
-
+	| aTaskAddress ended |
 	aTaskAddress := aRunner
 		executeFunction: function
 		withArguments: parameterArray
@@ -78,28 +76,28 @@ TFExternalAsyncCall >> doExecuteOn: aRunner [
 		"I check if the semaphore is already signaled, because doing it in this way
 		is thousands of times faster than just executing the wait.
 		I think is a bug in the VM"
-		self semaphore isSignaled
-			ifTrue: [
-				result := aRunner readReturnValueFromTask: aTaskAddress.
-				"Reading the result frees the task"
-				aTaskAddress := nil ]
-			ifFalse: [
-				"Use #critical: so that if this process is terminated after the worker has already
-				signaled the semaphore (before this process resumes), #critical:'s ensure: restores
-				the signal for #abandonTask:on:. If terminated while still waiting on the semaphore,
-				Semaphore>>#handleProcessTerminationOfWaitingContext: skips that ensure: so
-				#abandonTask:on: waits for the worker's signal."
-				self semaphore critical: [
-					result := aRunner readReturnValueFromTask: aTaskAddress.
-					"Reading the result frees the task"
-					aTaskAddress := nil ] ].
+		self semaphore isSignaled ifFalse: [
+			| answered endedWaiter signaledByTheWorker |
+			signaledByTheWorker := self semaphore.
+			answered := Semaphore new.
+			endedWaiter := Semaphore new.
+			[
+				signaledByTheWorker wait.
+				endedWaiter signal.
+				answered signal ] forkAt: Processor activePriority named: 'FFI callout'.
+			ended := endedWaiter.
+			answered wait ].
+		result := aRunner readReturnValueFromTask: aTaskAddress.
+		"Reading the result frees the task"
+		aTaskAddress := nil.
 		self semaphore consumeAllSignals.
 		result ]
 			ifCurtailed: [
 				aTaskAddress ifNotNil: [
-					((wasTerminating or: [ Processor activeProcess isTerminating not ])
-						and: [ self semaphore isSignaled ]) ifTrue: [ self semaphore wait ].
-					self abandonTask: aTaskAddress on: aRunner ] ]
+					self
+						abandonTask: aTaskAddress
+						on: aRunner
+						endedBy: (ended ifNil: [ self semaphore ]) ] ]
 ]
 
 { #category : 'operations' }
