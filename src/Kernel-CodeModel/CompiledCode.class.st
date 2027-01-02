@@ -13,12 +13,13 @@ The header describes the compiled code. It's a small integer with the following 
 
 sign bit 	1 bit: 	if set, the method is encoded in the SecondaryBytecodeSet, else in the PrimaryBytecodeSet (See class variables) 
 (index 0)		15 bits:	number of literals
-(index 16)	1 bit:	requires counters (in the sista JIT, methods marked this way cannot trip)
+(index 15)	1 bit:	requires counters (in the sista JIT, methods marked this way cannot trip)
+(index 16)	1 bit:	has primitive
 (index 17)	1 bit:	whether a large frame size is needed
 (index 18)	6 bits:	number of temporary variables
-(index 24)	4 bits:	number of arguments to the method
-(index 28)	1 bit:	has primitive
-(index 29)	1 bit:	user flag bit, ignored by the VM
+(index 24)	4 bits:	number of arguments to the method, the low four bits
+(index 28)	1 bit:	user flag bit, ignored by the VM
+(index 29)	1 bit:	number of arguments to the method, the fifth bit (see VirtualMachine>>#maxNumberOfArguments)
 
 For the user flag bit, use #clearFlag, #flag, #setFlag. Take care: do not change it for methods currently being executed, the prefered way is to do it as part of compilation (e.g. using a compiler plugin).
 
@@ -120,6 +121,13 @@ CompiledCode class >> handleFailingNew: numberOfBytes header: headerWord [
 		[Smalltalk growMemoryByAtLeast: bytesRequested].
 	"retry after global garbage collect and possible grow"
 	^self handleFailingFailingNew: numberOfBytes header: headerWord
+]
+
+{ #category : 'instance creation' }
+CompiledCode class >> headerBitsForNumArgs: aNumber [
+	"The argument count has five bits: bits 24 to 27 of the header, and bit 29. Bit 28 is the flag."
+
+	^ ((aNumber bitAnd: 15) bitShift: 24) + ((aNumber bitAnd: 16) bitShift: 25)
 ]
 
 { #category : 'instance creation' }
@@ -632,7 +640,9 @@ CompiledCode >> needsFrameSize: newFrameSize [
 CompiledCode >> numArgs [
 	"Answer the number of arguments the receiver takes."
 	<reflection: 'Class structural inspection - Selectors and methods inspection'>
-	^ (self header bitShift: -24) bitAnd: 16r0F
+	| header |
+	header := self header.
+	^ ((header bitShift: -24) bitAnd: 16r0F) + ((header bitShift: -25) bitAnd: 16r10)
 ]
 
 { #category : 'accessing' }

@@ -517,6 +517,20 @@ VirtualMachine >> maxFilenameLength [
 	^ (self getSystemAttribute: 1201) ifNotNil: [ :string | string asNumber ]
 ]
 
+{ #category : 'testing' }
+VirtualMachine >> maxNumberOfArguments [
+	"Answer how many arguments a method or a block can have. A VM that does not know the fifth bit
+	 of the argument count (see the class comment of CompiledCode) would run a method of 16 arguments
+	 as if it had none."
+
+	^ (self parameterAt: 65)
+		  ifNil: [ 15 ]
+		  ifNotNil: [ :flags |
+			  (flags isInteger and: [ flags anyMask: 1024 ])
+				  ifTrue: [ 31 ]
+				  ifFalse: [ 15 ] ]
+]
+
 { #category : 'gc - parameters' }
 VirtualMachine >> maxOldSpaceSize [
 

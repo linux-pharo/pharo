@@ -54,6 +54,15 @@ OCASTSemanticAnalyzer >> blockCounter [
 	^blockCounter ifNil: [0]
 ]
 
+{ #category : 'private' }
+OCASTSemanticAnalyzer >> checkNumberOfArgumentsOf: aNode [
+	"Every VM runs code with 15 arguments. Ask the VM only for the code that has more."
+
+	aNode arguments size > 15 ifFalse: [ ^ self ].
+	aNode arguments size > Smalltalk vm maxNumberOfArguments ifTrue: [
+		aNode addError: 'Too many arguments' ]
+]
+
 { #category : 'accessing' }
 OCASTSemanticAnalyzer >> compilationContext [
 	^ compilationContext
@@ -211,7 +220,7 @@ OCASTSemanticAnalyzer >> visitAssignmentNode: anAssignmentNode [
 
 { #category : 'visiting' }
 OCASTSemanticAnalyzer >> visitBlockNode: aBlockNode [
-	aBlockNode arguments size >15 ifTrue: [ aBlockNode addError: 'Too many arguments' ].
+	self checkNumberOfArgumentsOf: aBlockNode.
 
 	blockCounter := self blockCounter + 1.
 
@@ -265,7 +274,7 @@ OCASTSemanticAnalyzer >> visitMessageNode: aMessageNode [
 { #category : 'visiting' }
 OCASTSemanticAnalyzer >> visitMethodNode: aMethodNode [
 
-	aMethodNode arguments size > 15 ifTrue: [ aMethodNode addError:  'Too many arguments' ].
+	self checkNumberOfArgumentsOf: aMethodNode.
 
 	scope := OCMethodScope new outerScope: self outerScope.
 	aMethodNode scope: scope.  scope node: aMethodNode.

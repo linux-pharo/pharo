@@ -667,7 +667,7 @@ OCIRBytecodeGenerator >> send: selector toSuperOf: behavior [
 { #category : 'results' }
 OCIRBytecodeGenerator >> spurVMHeader: literalsSize hasPrimitive: hasPrimitive [
 	^ (CompiledMethod headerFlagForEncoder: self encoderClass) +
-		(self numArgs bitShift: 24) +
+		(CompiledMethod headerBitsForNumArgs: self numArgs) +
 		( self numTemps bitShift: 18) +
 		literalsSize +
 		(hasPrimitive asBit bitShift: 16)

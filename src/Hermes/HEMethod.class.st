@@ -63,7 +63,7 @@ HEMethod >> headerFor: anEnvironment [
 	"When a method is deserialized its header should be recalculated"
 	encoderClass := anEnvironment classNamed: encoderClassName.
 
-	^ (CompiledMethod headerFlagForEncoder: encoderClass) + (numArgs bitShift: 24) + (numTemps bitShift: 18) + literals size + (hasPrimitive bitShift: 16)
+	^ (CompiledMethod headerFlagForEncoder: encoderClass) + (CompiledMethod headerBitsForNumArgs: numArgs) + (numTemps bitShift: 18) + literals size + (hasPrimitive bitShift: 16)
 ]
 
 { #category : 'accessing' }

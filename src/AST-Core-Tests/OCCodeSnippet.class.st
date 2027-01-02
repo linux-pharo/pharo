@@ -1860,24 +1860,24 @@ OCCodeSnippet class >> badSemantic [
 		 FIXME: semantic analysis does not catch the error (backend issue)"
 		        (self new
 			         source:
-				         'foo ^ [ :a1 :a2 :a3 :a4 :a5 :a6 :a7 :a8 :a9 :a10 :a11 :a12 :a13 :a14 :a15 :a16 | a1 ]';
+				         'foo ^ [ :a1 :a2 :a3 :a4 :a5 :a6 :a7 :a8 :a9 :a10 :a11 :a12 :a13 :a14 :a15 :a16 :a17 :a18 :a19 :a20 :a21 :a22 :a23 :a24 :a25 :a26 :a27 :a28 :a29 :a30 :a31 :a32 | a1 ]';
 			         nodeAt:
-				         '000022333443355336633773388339933AA33BB33CC33DDD33EEE33FFF33GGG33HHH33III33JJJ333LL33';
+				         '000022333443355336633773388339933AA33BB33CC33DDD33EEE33FFF33GGG33HHH33III33JJJ33KKK33LLL33MMM33NNN33OOO33PPP33QQQ33RRR33SSS33TTT33UUU33VVV33WWW33XXX33YYY33ZZZ333\\33';
 			         styled:
-				         'ppp ^ 0 :BB :BB :BB :BB :BB :BB :BB :BB :BB :BBB :BBB :BBB :BBB :BBB :BBB :BBB | bb 0';
+				         'ppp ^ 0 :BB :BB :BB :BB :BB :BB :BB :BB :BB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB :BBB | bb 0';
 			         isScripting: false;
 			         isFaulty: true;
-			         notices: #( #( 7 85 7 'Too many arguments' ) )). "Too many arguments"
+			         notices: #( #( 7 165 7 'Too many arguments' ) )). "Too many arguments"
 		        (self new
 			         source:
-				         'a1: a1 a2: a2 a3: a3 a4: a4 a5: a5 a6: a6 a7: a7 a8: a8 a9: a9 a10: a10 a11: a11 a12: a12 a13: a13 a14: a14 a15: a15 a16: a16 ^ a1';
+				         'a1: a1 a2: a2 a3: a3 a4: a4 a5: a5 a6: a6 a7: a7 a8: a8 a9: a9 a10: a10 a11: a11 a12: a12 a13: a13 a14: a14 a15: a15 a16: a16 a17: a17 a18: a18 a19: a19 a20: a20 a21: a21 a22: a22 a23: a23 a24: a24 a25: a25 a26: a26 a27: a27 a28: a28 a29: a29 a30: a30 a31: a31 a32: a32 ^ a1';
 			         nodeAt:
-				         '00001100000220000033000004400000550000066000007700000880000099000000AAA000000BBB000000CCC000000DDD000000EEE000000FFF000000GGG0IIJJ';
+				         '00001100000220000033000004400000550000066000007700000880000099000000AAA000000BBB000000CCC000000DDD000000EEE000000FFF000000GGG000000HHH000000III000000JJJ000000KKK000000LLL000000MMM000000NNN000000OOO000000PPP000000QQQ000000RRR000000SSS000000TTT000000UUU000000VVV000000WWW0YYZZ';
 			         styled:
-				         'ppp AA ppp AA ppp AA ppp AA ppp AA ppp AA ppp AA ppp AA ppp AA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA ^ aa';
+				         'ppp AA ppp AA ppp AA ppp AA ppp AA ppp AA ppp AA ppp AA ppp AA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA pppp AAA ^ aa';
 			         isScripting: false;
 			         isFaulty: true;
-			         notices: #( #( 1 130 1 'Too many arguments' ) )). "Too many arguments"
+			         notices: #( #( 1 274 1 'Too many arguments' ) )). "Too many arguments"
 		        (self new
 			         source: 'OCCodeError signal: ''false error''';
 			         nodeAt: '111111111110000000002222222222222';
